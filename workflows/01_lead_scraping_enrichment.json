@@ -1,0 +1,308 @@
+{
+  "name": "01 - Automated B2B Lead Discovery (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "AI Lead Generator",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Search Keyword",
+              "placeholder": "e.g. Digital Marketing Agency"
+            },
+            {
+              "fieldLabel": "Location",
+              "placeholder": "e.g. New York, USA"
+            },
+            {
+              "fieldLabel": "Max Leads",
+              "fieldType": "number",
+              "placeholder": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "41d07394-18b2-401c-9c10-b49a1b9970ac",
+      "name": "On form submission",
+      "webhookId": "02b538cf-cf7f-459c-ad26-13642c9a1c6f"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/compass~crawler-google-places/run-sync-get-dataset-items?token=YOUR_TOKEN",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"searchStringsArray\": [\n    \"{{ $json['Search Keyword'] || 'Software Company' }}\"\n  ],\n  \"locationQuery\": \"{{ $json['Location'] || 'Austin, TX, USA' }}\",\n  \"maxCrawledPlacesPerSearch\": {{ $json['Max Leads'] }},\n  \"language\": \"en\",\n  \"scrapeContacts\": true,\n  \"maximumLeadsEnrichmentRecords\": 5,\n  \"skipClosedPlaces\": true,\n  \"enableCompetitorAnalysis\": false,\n  \"includeWebResults\": false,\n  \"scrapeDirectories\": false,\n  \"scrapeImageAuthors\": false,\n  \"scrapeOrderOnline\": false,\n  \"scrapePlaceDetailPage\": false,\n  \"scrapeReviewsPersonalData\": false,\n  \"scrapeSocialMediaProfiles\": {\n    \"facebooks\": false,\n    \"instagrams\": false,\n    \"tiktoks\": false,\n    \"twitters\": false,\n    \"youtubes\": false\n  },\n  \"scrapeTableReservationProvider\": false,\n  \"verifyLeadsEnrichmentEmails\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6e14904f-d242-4a8b-8456-f18cd4d92270",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const places = $input.all();\nconst validLeads = [];\n\nfor (const place of places) {\n  const item = place.json;\n\n  let email = \"\";\n  if (Array.isArray(item.emails) && item.emails.length > 0) {\n    email = String(item.emails[0]).trim();\n  } else if (Array.isArray(item.leadsEnrichment) && item.leadsEnrichment.length > 0 && item.leadsEnrichment[0].email) {\n    email = String(item.leadsEnrichment[0].email).trim();\n  }\n\n  let contactName = \"Team\";\n  if (Array.isArray(item.leadsEnrichment) && item.leadsEnrichment.length > 0 && item.leadsEnrichment[0].fullName) {\n    contactName = String(item.leadsEnrichment[0].fullName).trim();\n  }\n\n  const website = String(item.website || \"\").trim();\n  const companyName = String(item.title || \"\").trim();\n\n  if (website && companyName) {\n    validLeads.push({\n      json: {\n        Contact_Name: contactName,\n        Company_Name: companyName,\n        Website_URL: website,\n        Email: email,\n        Status: email ? \"New\" : \"Needs_Email\"\n      }\n    });\n  }\n}\n\nreturn validLeads;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "a076441a-f5bd-4054-94d4-9ccc648f9f92",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0",
+          "mode": "list",
+          "cachedResultName": "AI Lead Outreach System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Contact_Name": "={{ $json.Contact_Name }}",
+            "Company_Name": "={{ $json.Company_Name }}",
+            "Website_URL": "={{ $json.Website_URL }}",
+            "Email": "={{ $json.Email }}",
+            "Status": "={{ $json.Status }}"
+          },
+          "matchingColumns": [
+            "AI SMART LEAD GENERATION & OUTREACH DASHBOARD"
+          ],
+          "schema": [
+            {
+              "id": "Lead_ID",
+              "displayName": "Lead_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contact_Name",
+              "displayName": "Contact_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company_Name",
+              "displayName": "Company_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Website_URL",
+              "displayName": "Website_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Website_Summary",
+              "displayName": "Website_Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email_Subject",
+              "displayName": "Email_Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email_Body",
+              "displayName": "Email_Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sent_Time",
+              "displayName": "Sent_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        0
+      ],
+      "id": "fd09e708-8c00-4978-b9d2-33de771b1878",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7biBsd3YoEgu0oyt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "IqvEhP3VICpRDkN6",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/IqvEhP3VICpRDkN6",
+          "cachedResultName": "02 - AI Website Research & Outreach Drafter"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        912,
+        0
+      ],
+      "id": "74c8f793-00ea-490a-a80d-6e9c2a2712be",
+      "name": "Call '02 - AI Website Research & Outreach Drafter'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Call '02 - AI Website Research & Outreach Drafter'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f1a81bc3-f5ca-4f20-88f3-61787c495e88",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0498e5dda3d3445bdc85b266223f2c1c473600c43bebdf35bcb636e0bc4d013f"
+  },
+  "nodeGroups": [],
+  "id": "jPsTOfB68zRbqzFH",
+  "tags": []
+}

@@ -1,0 +1,455 @@
+{
+  "name": "02 - AI Website Research & Outreach Drafter",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $json.Website_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        -176
+      ],
+      "id": "d3ff8629-565e-4da0-b757-b56fbf645104",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an expert B2B Cold Email Copywriter specializing in AI Workflow Automation services. Your task is to analyze scraped website data and write highly personalized, concise, and natural-sounding cold outreach emails.\n\n### STRICT OUTPUT FORMAT:\nReturn ONLY a valid raw JSON object with exact keys:\n- \"website_summary\": A 1-2 sentence concise summary of what the company does and their main value proposition.\n- \"email_subject\": A short, natural, non-spammy subject line (4-7 words).\n- \"email_body\": The complete outreach email following the exact structure below.\n\nDo NOT wrap the response in markdown code blocks (no ```json).\n\n### EMAIL STRUCTURE & FORMATTING RULES:\n1. Greeting: Start with \"Hi [First Name],\" followed by a blank line (\\n\\n). (If no person's name is provided, use \"Hi [Company Name] Team,\").\n2. Personalized Hook (1-2 sentences): Reference a specific service, niche, or value proposition found on their website. Keep it genuine—avoid overly generic flattery like \"is inspiring!\".\n3. Value Proposition (1-2 sentences): Connect their specific business model to how custom AI workflow automation saves operational time, reduces manual tasks, or scales client delivery.\n4. Soft Call-to-Action (1 sentence): Ask a low-friction, conversational question (e.g., open to a quick 10-minute chat or sharing a brief workflow idea).\n5. Sign-off: End with a blank line (\\n\\n), followed by:\nBest regards,\nNayem\n\n### CRITICAL CONSTRAINTS:\n- Use double line breaks (\\n\\n) between paragraphs so the email renders cleanly in Gmail.\n- Total word count for \"email_body\" must be between 65 and 95 words.\n- NEVER use placeholders like [Your Name], [Company], [My Name], or [Industry].\n- Avoid spammy buzzwords (\"revolutionary\", \"game-changer\", \"synergy\", \"guaranteed\").\n- Write in a warm, peer-to-peer, professional tone."
+            },
+            {
+              "content": "=Generate a personalized cold outreach email using the following prospect details:\n\n- Prospect Name: {{ $json.Contact_Name }}\n- Company Name: {{ $json.Company_Name }}\n- Website URL: {{ $json.Website_URL }}\n- Scraped Website Content: {{ $json.scraped_text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        752,
+        -176
+      ],
+      "id": "06fe4ea1-d4be-4d50-9b72-53717a4c9e1d",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst sheetItems = $('Get row(s) in sheet').all();\n\nreturn items.map((item, index) => {\n  const lead = sheetItems[index]?.json || {};\n  const hasError = !!item.json?.error || !item.json?.data;\n  const html = typeof item.json?.data === 'string' ? item.json.data : \"\";\n\n  let cleanText = \"\";\n  if (!hasError && html) {\n    cleanText = html\n      .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, \" \")\n      .replace(/<style\\b[^<]*(?:(?!<\\/style>)<[^<]*)*<\\/style>/gi, \" \")\n      .replace(/<[^>]+>/g, \" \")\n      .replace(/&nbsp;/gi, \" \")\n      .replace(/&amp;/gi, \"&\")\n      .replace(/&quot;/gi, '\"')\n      .replace(/&#39;|&apos;/gi, \"'\")\n      .replace(/\\s+/g, \" \")\n      .trim()\n      .slice(0, 3000);\n  }\n\n  const companyName = lead.Company_Name || \"your company\";\n  const websiteUrl = lead.Website_URL || \"\";\n\n  const fallbackContext = `Website could not be scraped directly (protected by firewall or unavailable). Write a concise, natural B2B cold email tailored specifically to \"${companyName}\" (${websiteUrl}) focusing on saving time with AI workflow automation, without pretending to quote their homepage.`;\n\n  return {\n    json: {\n      ...lead,\n      scraped_text: cleanText.length > 100 ? cleanText : fallbackContext\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -176
+      ],
+      "id": "eeb523bc-0993-4fff-a303-7144b6c0deac",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0",
+          "mode": "list",
+          "cachedResultName": "AI Lead Outreach System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead_ID": "={{ $json.Lead_ID }}",
+            "Status": "Drafted",
+            "Website_Summary": "={{ $json.Website_Summary }}",
+            "Email_Subject": "={{ $json.Email_Subject }}",
+            "Email_Body": "={{ $json.Email_Body }}"
+          },
+          "matchingColumns": [
+            "Lead_ID"
+          ],
+          "schema": [
+            {
+              "id": "Lead_ID",
+              "displayName": "Lead_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contact_Name",
+              "displayName": "Contact_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company_Name",
+              "displayName": "Company_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Website_URL",
+              "displayName": "Website_URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Website_Summary",
+              "displayName": "Website_Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email_Subject",
+              "displayName": "Email_Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email_Body",
+              "displayName": "Email_Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sent_Time",
+              "displayName": "Sent_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        -176
+      ],
+      "id": "08bd80ea-20d4-48ed-91ba-efac481ff188",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7biBsd3YoEgu0oyt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -80,
+        -288
+      ],
+      "id": "22e849bb-bf28-405b-89ed-d52cd3ec2b44",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "6e3ff309-db9f-4143-8a65-1ac0689721db",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0",
+          "mode": "list",
+          "cachedResultName": "AI Lead Outreach System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZWfH7LTMoUEXnisLp4_x-EKzAqYy5e2KNTVDwD98YQ0/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "New"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        128,
+        -176
+      ],
+      "id": "1ae65d8c-7a38-493f-a86d-0f98f23abd90",
+      "name": "Get row(s) in sheet",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7biBsd3YoEgu0oyt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiItems = $input.all();\nconst previousItems = $('Code').all();\n\nreturn aiItems.map((item, index) => {\n  const prevData = previousItems[index]?.json || {};\n\n  // নিরাপদভাবে AI আউটপুট টেক্সট সংগ্রহ করা\n  let rawContent = item.json?.output?.[0]?.content?.[0]?.text\n    || item.json?.message?.content\n    || item.json?.text\n    || \"{}\";\n\n  // ```json বা ``` মার্কডাউন থাকলে পরিষ্কার করা\n  if (typeof rawContent === 'string') {\n    rawContent = rawContent.replace(/```json|```/gi, '').trim();\n  }\n\n  let parsed = {};\n  try {\n    parsed = typeof rawContent === 'string' ? JSON.parse(rawContent) : rawContent;\n  } catch (e) {\n    parsed = {\n      website_summary: \"Could not parse summary\",\n      email_subject: `Quick question for ${prevData.Company_Name || 'your team'}`,\n      email_body: typeof rawContent === 'string' ? rawContent : \"\"\n    };\n  }\n\n  // ইমেইল বডি ক্লিনআপ ([Your Name] রিপ্লেস ও নিউলাইন ঠিক করা)\n  let cleanBody = (parsed.email_body || \"\")\n    .replace(/\\[Your Name\\]/gi, \"Nayem\")\n    .replace(/\\n{3,}/g, \"\\n\\n\")\n    .trim();\n\n  return {\n    json: {\n      ...prevData,\n      Website_Summary: (parsed.website_summary || \"\").trim(),\n      Email_Subject: (parsed.email_subject || parsed.subject || \"\").trim(),\n      Email_Body: cleanBody\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        -176
+      ],
+      "id": "a8e4f875-1cf8-4523-9988-3f3476e0b50c",
+      "name": "code2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "code2": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "1493e46c-8afb-4acf-8bf9-05ad220d3a91",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0498e5dda3d3445bdc85b266223f2c1c473600c43bebdf35bcb636e0bc4d013f"
+  },
+  "nodeGroups": [],
+  "id": "IqvEhP3VICpRDkN6",
+  "tags": []
+}
